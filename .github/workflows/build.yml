@@ -1,0 +1,25 @@
+name: Build ROM
+on:
+  workflow_dispatch:
+  push:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip project
+        run: unzip -q joyh_genesis.zip
+      - name: Get SGDK build image
+        run: |
+          if docker pull ghcr.io/stephane-d/sgdk:latest; then
+            docker tag ghcr.io/stephane-d/sgdk:latest sgdk
+          else
+            git clone --depth 1 https://github.com/Stephane-D/SGDK.git /tmp/SGDK
+            docker build -t sgdk /tmp/SGDK
+          fi
+      - name: Build
+        run: docker run --rm -v "$PWD/joyh_genesis":/src sgdk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rom
+          path: joyh_genesis/out/rom.bin
